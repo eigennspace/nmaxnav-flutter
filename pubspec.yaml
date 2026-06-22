@@ -1,0 +1,99 @@
+name: nmaxnav_flutter
+description: "NMax Navigator - A Flutter mobile application that provides navigation using OpenStreetMap and communicates route information to Yamaha NMAX dashboards through Bluetooth Low Energy (BLE)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management & DI
+  flutter_riverpod: ^2.5.0
+  riverpod_annotation: ^2.3.5
+  get_it: ^7.6.4
+  injectable: ^2.3.2
+
+  # Navigation
+  go_router: ^14.1.0
+
+  # Database & Storage
+  drift: ^2.14.0
+  sqlite3_flutter_libs: ^0.5.18
+  path_provider: ^2.1.2
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.0.0
+
+  # BLE & Connectivity
+  flutter_reactive_ble: ^5.5.0
+  permission_handler: ^11.1.0
+  connectivity_plus: ^6.0.2
+
+  # Location & Maps
+  geolocator: ^13.0.0
+  flutter_map: ^6.1.0
+  latlong2: ^0.9.0
+
+  # Network & HTTP
+  dio: ^5.4.0
+  retrofit: ^4.0.2
+
+  # Background Tasks
+#  workmanager: ^0.9.0
+
+  # Utils
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+  logger: ^2.0.2
+  flutter_dotenv: ^5.1.0
+  uuid: ^4.3.1
+
+  # UI
+  flutter_hooks: ^0.20.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+  freezed: ^2.4.6
+  json_serializable: ^6.7.1
+  injectable_generator: ^2.4.1
+  riverpod_generator: ^2.3.9
+  build_runner: ^2.4.7
+  drift_dev: ^2.14.0
+  mockito: ^5.4.4
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.png
+    - config/.env.development
+    - config/.env.staging
+    - config/.env.production
+
+  # Fonts commented out temporarily - add font files to enable custom fonts
+  # fonts:
+  #   - family: Hanken Grotesk
+  #     fonts:
+  #       - asset: assets/fonts/Hanken Grotesk/HankenGrotesk-Regular.ttf
+  #       - asset: assets/fonts/Hanken Grotesk/HankenGrotesk-Medium.ttf
+  #         weight: 500
+  #       - asset: assets/fonts/Hanken Grotesk/HankenGrotesk-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/Hanken Grotesk/HankenGrotesk-Bold.ttf
+  #         weight: 700
+  #       - asset: assets/fonts/Hanken Grotesk/HankenGrotesk-ExtraBold.ttf
+  #         weight: 800
+
+  #   - family: JetBrains Mono
+  #     fonts:
+  #       - asset: assets/fonts/JetBrains Mono/JetBrainsMono-Regular.ttf
+  #       - asset: assets/fonts/JetBrains Mono/JetBrainsMono-Medium.ttf
+  #         weight: 500
+  #       - asset: assets/fonts/JetBrains Mono/JetBrainsMono-Bold.ttf
+  #         weight: 700
