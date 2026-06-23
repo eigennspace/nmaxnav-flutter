@@ -85,11 +85,9 @@ class AppElevation {
   // Inner glow for glassmorphic borders
   static Border innerGlowBorder({Color? color}) {
     final glowColor = color ?? AppColors.outlineVariant;
-    return Border(
-      top: BorderSide(color: glowColor.withOpacity(0.1), width: strokeWidth),
-      left: BorderSide(color: glowColor.withOpacity(0.1), width: strokeWidth),
-      bottom: BorderSide(color: glowColor.withOpacity(0.2), width: strokeWidth),
-      right: BorderSide(color: glowColor.withOpacity(0.2), width: strokeWidth),
+    return Border.all(
+      color: glowColor.withOpacity(0.15),
+      width: strokeWidth,
     );
   }
 

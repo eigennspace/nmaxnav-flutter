@@ -29,6 +29,8 @@ class _HomePageState extends ConsumerState<HomePage> {
   bool _isLoadingLocation = true;
   late MapController _mapController;
   double _currentZoom = 15.0;
+  SearchResult? _pickedDestination;
+  bool _showDestinationCard = false;
 
   @override
   void initState() {
@@ -105,10 +107,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// Handle long press on map - pick destination and navigate to route preview
+  /// Handle long press on map - show picked destination card
   void _handleMapLongPress(LatLng position) {
-    // Create SearchResult with coordinates, navigate immediately
-    // Reverse geocode happens in RoutePreviewPage via OSRM
     final dest = SearchResult(
       id: 'map_${position.latitude}_${position.longitude}',
       name: 'Pinned Location',
@@ -117,7 +117,10 @@ class _HomePageState extends ConsumerState<HomePage> {
       longitude: position.longitude,
       type: LocationType.address,
     );
-    _navigateToRoutePreview(dest);
+    setState(() {
+      _pickedDestination = dest;
+      _showDestinationCard = true;
+    });
   }
 
   /// Quick destination chip — calculate route to saved location
@@ -295,6 +298,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               maxZoom: 18,
             ),
             MarkerLayer(markers: [
+              // Current location marker
               Marker(
                 width: 40, height: 40,
                 point: _currentLocation,
@@ -307,6 +311,18 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: const Icon(Icons.navigation, color: Colors.white, size: 20),
                 ),
               ),
+              // Picked destination marker
+              if (_pickedDestination != null)
+                Marker(
+                  width: 36, height: 36,
+                  point: LatLng(_pickedDestination!.latitude, _pickedDestination!.longitude),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle, color: Color(0xFFEF4444),
+                    ),
+                    child: const Icon(Icons.location_on, color: Colors.white, size: 20),
+                  ),
+                ),
             ]),
             RichAttributionWidget(
               attributions: [
@@ -316,6 +332,80 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ],
         ),
+        // Picked destination bottom card
+        if (_pickedDestination != null && _showDestinationCard)
+          Positioned(
+            left: AppSpacing.marginEdge,
+            right: AppSpacing.marginEdge,
+            bottom: 160,
+            child: GestureDetector(
+              onTap: () {
+                setState(() => _showDestinationCard = false);
+                _navigateToRoutePreview(_pickedDestination!);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.containerPadding),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  boxShadow: AppElevation.elevatedShadow(context),
+                  border: Border.all(color: AppColors.outlineVariant, width: 1),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48, height: 48,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: const Icon(Icons.location_on, color: AppColors.primary, size: 24),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _pickedDestination!.name,
+                            style: AppTypography.bodyLarge.copyWith(
+                              color: AppColors.onSurface, fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _pickedDestination!.address,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.navigation, color: Colors.white, size: 18),
+                          SizedBox(width: AppSpacing.xs),
+                          Text('Go', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         // Map controls
         Positioned(
           right: AppSpacing.marginEdge,

@@ -322,6 +322,7 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
   late final MapController _mapController;
   LatLng? _currentLocation;
   double _currentZoom = 16.0;
+  bool _hasFittedBounds = false;
 
   @override
   void initState() {
@@ -355,6 +356,27 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
     });
   }
 
+  void _fitRouteBounds(nav.Route route) {
+    final points = route.decodePolyline(route.polyline);
+    if (points.length < 2) return;
+
+    // Guard: if start and end are same point, skip fitting (would produce Infinity zoom)
+    final unique = points.length < 3 || (points.first == points.last && points.length < 5);
+    if (unique) return;
+
+    final bounds = LatLngBounds.fromPoints(points);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        _mapController.fitCamera(CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.all(60),
+        ));
+      } catch (_) {
+        // Ignore fit errors (degenerate bounds, etc.)
+      }
+    });
+  }
+
   @override
   void dispose() {
     _mapController.dispose();
@@ -365,6 +387,14 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
   Widget build(BuildContext context) {
     final state = ref.watch(routeProvider);
     final route = state.route;
+
+    // Fit route bounds once when route first loads
+    if (route != null && !_hasFittedBounds) {
+      _hasFittedBounds = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _fitRouteBounds(route);
+      });
+    }
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -442,11 +472,61 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
             if (state.currentInstruction != null)
               Positioned(
                 top: AppSpacing.marginEdge,
-                left: 0, right: 0,
+                left: AppSpacing.marginEdge,
+                right: AppSpacing.marginEdge,
                 child: NavigationInstructionCard(
                   instruction: state.currentInstruction!,
                   currentSpeed: state.currentSpeed,
                   remainingDistance: state.remainingDistance,
+                ),
+              ),
+
+            // Destination info top bar (shown when no instruction)
+            if (state.currentInstruction == null && widget.destination != null)
+              Positioned(
+                top: AppSpacing.marginEdge,
+                left: AppSpacing.marginEdge,
+                right: AppSpacing.marginEdge,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    boxShadow: AppElevation.elevatedShadow(context),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.flag, color: AppColors.primary, size: 20),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'To: ${widget.destination!.name}',
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColors.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              widget.destination!.address,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
