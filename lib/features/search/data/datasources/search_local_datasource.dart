@@ -1,7 +1,12 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/database/app_database.dart';
 import 'package:nmaxnav_flutter/core/error/exceptions.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
 import 'package:nmaxnav_flutter/features/search/domain/entities/search_result.dart';
+import 'package:nmaxnav_flutter/features/search/domain/repositories/search_repository.dart';
 
 /// Local data source for search using Drift database.
 class SearchLocalDataSource {
@@ -17,7 +22,7 @@ class SearchLocalDataSource {
   /// Save search result to history
   Future<void> saveSearch(SearchResult result) async {
     try {
-      final searchHistory = SearchHistorysCompanion(
+      final searchHistory = SearchHistoryCompanion(
         query: Value(result.displayName),
         resultJson: Value(_encodeSearchResult(result)),
         locationType: Value(result.type.name),

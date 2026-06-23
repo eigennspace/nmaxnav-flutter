@@ -6,6 +6,8 @@ import 'package:nmaxnav_flutter/core/utils/logger.dart' as app_logger;
 import 'package:nmaxnav_flutter/features/ble/domain/entities/ble_device.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../domain/repositories/ble_repository.dart';
+
 /// BLE datasource that handles direct communication with the BLE hardware.
 /// This is a low-level interface that wraps the flutter_reactive_ble package.
 class BLEDatasource {

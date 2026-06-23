@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/error/failures.dart';
 import 'package:nmaxnav_flutter/core/network/dio_client.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
@@ -8,7 +9,7 @@ import 'package:nmaxnav_flutter/features/navigation/data/datasources/navigation_
 import 'package:nmaxnav_flutter/features/navigation/data/datasources/navigation_remote_datasource.dart';
 import 'package:nmaxnav_flutter/features/navigation/domain/entities/route.dart';
 import 'package:nmaxnav_flutter/features/navigation/domain/repositories/navigation_repository.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' as lat;
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 
@@ -20,7 +21,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
   final DioClient _dioClient;
   final Logger _logger;
 
-  final _cancelTokens = <String, CancelToken>[];
+  final _cancelTokens = <String, CancelToken>{};
 
   NavigationRepositoryImpl({
     required NavigationRemoteDataSource remoteDataSource,
@@ -34,8 +35,8 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
   @override
   Future<Result<Route>> calculateRoute({
-    required LatLng start,
-    required LatLng end,
+    required lat.LatLng start,
+    required lat.LatLng end,
     RouteOptions? options,
   }) async {
     try {
@@ -53,7 +54,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
       // Calculate route remotely
       final cancelToken = CancelToken();
-      _cancelTokens.add(cancelToken);
+      _cancelTokens[routeId] = cancelToken;
 
       final route = await _remoteDataSource.calculateRoute(
         start: start,
@@ -68,19 +69,23 @@ class NavigationRepositoryImpl implements NavigationRepository {
       _logger.i('Route calculated: ${route.distance.formatted()} in ${route.duration.formatted()}');
       return Success(route);
 
-    } on CancelException {
-      _logger.i('Route calculation cancelled');
-      return const CacheFailure('Route calculation cancelled');
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) {
+        _logger.i('Route calculation cancelled');
+        return Result.failure(const CacheFailure('Route calculation cancelled'));
+      }
+      _logger.e('Route calculation failed: $e');
+      return Result.failure(exceptionToFailure(e));
     } catch (error) {
       _logger.e('Route calculation failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<List<Route>>> calculateAlternativeRoutes({
-    required LatLng start,
-    required LatLng end,
+    required lat.LatLng start,
+    required lat.LatLng end,
     int maxAlternatives = 3,
     RouteOptions? options,
   }) async {
@@ -97,7 +102,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       );
 
       if (mainRouteResult.isFailure()) {
-        return Failure(mainRouteResult.failureOrNull!);
+        return Result.failure(mainRouteResult.failureOrNull!);
       }
 
       routes.add(mainRouteResult.dataOrNull!);
@@ -129,7 +134,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Alternative routes calculation failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -168,7 +173,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Route caching failed: $error');
-      return Failure(CacheFailure('Failed to cache route: ${error.toString()}'));
+      return Result.failure(CacheFailure('Failed to cache route: ${error.toString()}'));
     }
   }
 
@@ -181,7 +186,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Failed to clear expired routes: $error');
-      return Failure(CacheFailure('Failed to clear expired routes'));
+      return Result.failure(CacheFailure('Failed to clear expired routes'));
     }
   }
 
@@ -195,19 +200,19 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Instruction decoding failed: $error');
-      return Failure(ParsingFailure('Failed to decode instructions'));
+      return Result.failure(ParsingFailure('Failed to decode instructions'));
     }
   }
 
   @override
-  Future<Result<LatLng>> findNearestPointOnRoute({
+  Future<Result<lat.LatLng>> findNearestPointOnRoute({
     required Route route,
-    required LatLng point,
+    required lat.LatLng point,
     double tolerance = 0.0001,
   }) async {
     try {
       final points = route.decodePolyline(route.polyline);
-      LatLng nearestPoint = points.first;
+      lat.LatLng nearestPoint = points.first;
       double minDistance = _calculateDistance(point, nearestPoint);
 
       for (final routePoint in points) {
@@ -219,21 +224,21 @@ class NavigationRepositoryImpl implements NavigationRepository {
       }
 
       if (minDistance > tolerance) {
-        return Failure(ValidationFailure('Point is too far from route'));
+        return Result.failure(ValidationFailure('Point is too far from route'));
       }
 
       return Success(nearestPoint);
 
     } catch (error) {
       _logger.e('Find nearest point failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<double>> calculateRemainingDistance({
     required Route route,
-    required LatLng currentPosition,
+    required lat.LatLng currentPosition,
   }) async {
     try {
       final nearestPointResult = await findNearestPointOnRoute(
@@ -242,7 +247,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       );
 
       if (nearestPointResult.isFailure()) {
-        return Failure(nearestPointResult.failureOrNull!);
+        return Result.failure(nearestPointResult.failureOrNull!);
       }
 
       final nearestPoint = nearestPointResult.dataOrNull!;
@@ -254,7 +259,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       );
 
       if (nearestIndex == -1) {
-        return const ValidationFailure('Point not found on route');
+        return Result.failure(const ValidationFailure('Point not found on route'));
       }
 
       // Calculate distance from nearest point to end
@@ -267,7 +272,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Remaining distance calculation failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -278,7 +283,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
   }) async {
     try {
       if (currentSpeed <= 0) {
-        return const ValidationFailure('Invalid speed value');
+        return Result.failure(const ValidationFailure('Invalid speed value'));
       }
 
       final remainingSeconds = (remainingDistance * 1000) / currentSpeed;
@@ -286,14 +291,14 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('ETA calculation failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<bool>> isOnRoute({
     required Route route,
-    required LatLng position,
+    required lat.LatLng position,
     double tolerance = 0.0001,
   }) async {
     try {
@@ -307,14 +312,14 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Route position check failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<NavigationInstruction?>> getCurrentInstruction({
     required Route route,
-    required LatLng currentPosition,
+    required lat.LatLng currentPosition,
   }) async {
     try {
       final nearestPointResult = await findNearestPointOnRoute(
@@ -323,7 +328,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       );
 
       if (nearestPointResult.isFailure()) {
-        return Failure(nearestPointResult.failureOrNull!);
+        return Result.failure(nearestPointResult.failureOrNull!);
       }
 
       final nearestPoint = nearestPointResult.dataOrNull!;
@@ -363,7 +368,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Current instruction detection failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -377,14 +382,14 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Traffic update failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<void>> cancelCalculation() async {
     try {
-      for (final cancelToken in _cancelTokens) {
+      for (final cancelToken in _cancelTokens.values) {
         cancelToken.cancel('Route calculation cancelled by user');
       }
       _cancelTokens.clear();
@@ -394,14 +399,14 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Cancel failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   @override
   Future<Result<RouteStats>> getRouteStats({
-    required LatLng start,
-    required LatLng end,
+    required lat.LatLng start,
+    required lat.LatLng end,
   }) async {
     try {
       final routeResult = await calculateRoute(
@@ -410,7 +415,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       );
 
       if (routeResult.isFailure()) {
-        return Failure(routeResult.failureOrNull!);
+        return Result.failure(routeResult.failureOrNull!);
       }
 
       final route = routeResult.dataOrNull!;
@@ -418,7 +423,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
       // Calculate statistics
       final stats = RouteStats(
         averageSpeed: _calculateAverageSpeed(route),
-        estimatedTime: route.duration,
+        estimatedTime: route.duration.duration,
         estimatedDistance: route.distance.inKilometers,
         roadTypes: _extractRoadTypes(route),
         trafficLightCount: _estimateTrafficLights(route),
@@ -431,13 +436,13 @@ class NavigationRepositoryImpl implements NavigationRepository {
 
     } catch (error) {
       _logger.e('Route stats calculation failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
   // Helper methods
 
-  String _generateRouteId(LatLng start, LatLng end, RouteOptions? options) {
+  String _generateRouteId(lat.LatLng start, lat.LatLng end, RouteOptions? options) {
     final data = '${start.latitude},${start.longitude}-'
                 '${end.latitude},${end.longitude}-'
                 '${options?.profileString ?? 'driving'}';
@@ -447,9 +452,9 @@ class NavigationRepositoryImpl implements NavigationRepository {
     return hash.toString().substring(0, 16);
   }
 
-  double _calculateDistance(LatLng point1, LatLng point2) {
-    const Distance distance = Distance();
-    return distance.as(LengthUnit.Kilometer, point1, point2);
+  double _calculateDistance(lat.LatLng point1, lat.LatLng point2) {
+    const lat.Distance distance = lat.Distance();
+    return distance.as(lat.LengthUnit.Kilometer, point1, point2);
   }
 
   double _calculateAverageSpeed(Route route) {
@@ -479,7 +484,7 @@ class NavigationRepositoryImpl implements NavigationRepository {
   }
 
   void dispose() {
-    for (final cancelToken in _cancelTokens) {
+    for (final cancelToken in _cancelTokens.values) {
       cancelToken.cancel('Repository disposed');
     }
     _cancelTokens.clear();

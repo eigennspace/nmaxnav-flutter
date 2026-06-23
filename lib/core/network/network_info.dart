@@ -2,9 +2,9 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 
 /// Network information checker for monitoring connectivity status.
 class NetworkInfo {
-  final ConnectivityPlus _connectivity;
+  final Connectivity _connectivity;
 
-  NetworkInfo() : _connectivity = ConnectivityPlus();
+  NetworkInfo() : _connectivity = Connectivity();
 
   /// Check if device is currently connected to internet
   Future<bool> get isConnected async {

@@ -527,6 +527,12 @@ class $RideHistoryTable extends RideHistory
   late final GeneratedColumn<DateTime> endTime = GeneratedColumn<DateTime>(
       'end_time', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _routeJsonMeta =
+      const VerificationMeta('routeJson');
+  @override
+  late final GeneratedColumn<String> routeJson = GeneratedColumn<String>(
+      'route_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _averageSpeedMeta =
       const VerificationMeta('averageSpeed');
   @override
@@ -562,6 +568,7 @@ class $RideHistoryTable extends RideHistory
         duration,
         startTime,
         endTime,
+        routeJson,
         averageSpeed,
         navigationData,
         completed
@@ -637,6 +644,10 @@ class $RideHistoryTable extends RideHistory
       context.handle(_endTimeMeta,
           endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta));
     }
+    if (data.containsKey('route_json')) {
+      context.handle(_routeJsonMeta,
+          routeJson.isAcceptableOrUnknown(data['route_json']!, _routeJsonMeta));
+    }
     if (data.containsKey('average_speed')) {
       context.handle(
           _averageSpeedMeta,
@@ -684,6 +695,8 @@ class $RideHistoryTable extends RideHistory
           .read(DriftSqlType.dateTime, data['${effectivePrefix}start_time'])!,
       endTime: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}end_time']),
+      routeJson: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}route_json']),
       averageSpeed: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}average_speed']),
       navigationData: attachedDatabase.typeMapping
@@ -711,6 +724,7 @@ class RideData extends DataClass implements Insertable<RideData> {
   final int duration;
   final DateTime startTime;
   final DateTime? endTime;
+  final String? routeJson;
   final double? averageSpeed;
   final String? navigationData;
   final bool completed;
@@ -726,6 +740,7 @@ class RideData extends DataClass implements Insertable<RideData> {
       required this.duration,
       required this.startTime,
       this.endTime,
+      this.routeJson,
       this.averageSpeed,
       this.navigationData,
       required this.completed});
@@ -744,6 +759,9 @@ class RideData extends DataClass implements Insertable<RideData> {
     map['start_time'] = Variable<DateTime>(startTime);
     if (!nullToAbsent || endTime != null) {
       map['end_time'] = Variable<DateTime>(endTime);
+    }
+    if (!nullToAbsent || routeJson != null) {
+      map['route_json'] = Variable<String>(routeJson);
     }
     if (!nullToAbsent || averageSpeed != null) {
       map['average_speed'] = Variable<double>(averageSpeed);
@@ -770,6 +788,9 @@ class RideData extends DataClass implements Insertable<RideData> {
       endTime: endTime == null && nullToAbsent
           ? const Value.absent()
           : Value(endTime),
+      routeJson: routeJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(routeJson),
       averageSpeed: averageSpeed == null && nullToAbsent
           ? const Value.absent()
           : Value(averageSpeed),
@@ -795,6 +816,7 @@ class RideData extends DataClass implements Insertable<RideData> {
       duration: serializer.fromJson<int>(json['duration']),
       startTime: serializer.fromJson<DateTime>(json['startTime']),
       endTime: serializer.fromJson<DateTime?>(json['endTime']),
+      routeJson: serializer.fromJson<String?>(json['routeJson']),
       averageSpeed: serializer.fromJson<double?>(json['averageSpeed']),
       navigationData: serializer.fromJson<String?>(json['navigationData']),
       completed: serializer.fromJson<bool>(json['completed']),
@@ -815,6 +837,7 @@ class RideData extends DataClass implements Insertable<RideData> {
       'duration': serializer.toJson<int>(duration),
       'startTime': serializer.toJson<DateTime>(startTime),
       'endTime': serializer.toJson<DateTime?>(endTime),
+      'routeJson': serializer.toJson<String?>(routeJson),
       'averageSpeed': serializer.toJson<double?>(averageSpeed),
       'navigationData': serializer.toJson<String?>(navigationData),
       'completed': serializer.toJson<bool>(completed),
@@ -833,6 +856,7 @@ class RideData extends DataClass implements Insertable<RideData> {
           int? duration,
           DateTime? startTime,
           Value<DateTime?> endTime = const Value.absent(),
+          Value<String?> routeJson = const Value.absent(),
           Value<double?> averageSpeed = const Value.absent(),
           Value<String?> navigationData = const Value.absent(),
           bool? completed}) =>
@@ -848,6 +872,7 @@ class RideData extends DataClass implements Insertable<RideData> {
         duration: duration ?? this.duration,
         startTime: startTime ?? this.startTime,
         endTime: endTime.present ? endTime.value : this.endTime,
+        routeJson: routeJson.present ? routeJson.value : this.routeJson,
         averageSpeed:
             averageSpeed.present ? averageSpeed.value : this.averageSpeed,
         navigationData:
@@ -867,6 +892,7 @@ class RideData extends DataClass implements Insertable<RideData> {
       duration: data.duration.present ? data.duration.value : this.duration,
       startTime: data.startTime.present ? data.startTime.value : this.startTime,
       endTime: data.endTime.present ? data.endTime.value : this.endTime,
+      routeJson: data.routeJson.present ? data.routeJson.value : this.routeJson,
       averageSpeed: data.averageSpeed.present
           ? data.averageSpeed.value
           : this.averageSpeed,
@@ -891,6 +917,7 @@ class RideData extends DataClass implements Insertable<RideData> {
           ..write('duration: $duration, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
+          ..write('routeJson: $routeJson, ')
           ..write('averageSpeed: $averageSpeed, ')
           ..write('navigationData: $navigationData, ')
           ..write('completed: $completed')
@@ -911,6 +938,7 @@ class RideData extends DataClass implements Insertable<RideData> {
       duration,
       startTime,
       endTime,
+      routeJson,
       averageSpeed,
       navigationData,
       completed);
@@ -929,6 +957,7 @@ class RideData extends DataClass implements Insertable<RideData> {
           other.duration == this.duration &&
           other.startTime == this.startTime &&
           other.endTime == this.endTime &&
+          other.routeJson == this.routeJson &&
           other.averageSpeed == this.averageSpeed &&
           other.navigationData == this.navigationData &&
           other.completed == this.completed);
@@ -946,6 +975,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
   final Value<int> duration;
   final Value<DateTime> startTime;
   final Value<DateTime?> endTime;
+  final Value<String?> routeJson;
   final Value<double?> averageSpeed;
   final Value<String?> navigationData;
   final Value<bool> completed;
@@ -961,6 +991,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
     this.duration = const Value.absent(),
     this.startTime = const Value.absent(),
     this.endTime = const Value.absent(),
+    this.routeJson = const Value.absent(),
     this.averageSpeed = const Value.absent(),
     this.navigationData = const Value.absent(),
     this.completed = const Value.absent(),
@@ -977,6 +1008,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
     required int duration,
     required DateTime startTime,
     this.endTime = const Value.absent(),
+    this.routeJson = const Value.absent(),
     this.averageSpeed = const Value.absent(),
     this.navigationData = const Value.absent(),
     this.completed = const Value.absent(),
@@ -1001,6 +1033,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
     Expression<int>? duration,
     Expression<DateTime>? startTime,
     Expression<DateTime>? endTime,
+    Expression<String>? routeJson,
     Expression<double>? averageSpeed,
     Expression<String>? navigationData,
     Expression<bool>? completed,
@@ -1017,6 +1050,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
       if (duration != null) 'duration': duration,
       if (startTime != null) 'start_time': startTime,
       if (endTime != null) 'end_time': endTime,
+      if (routeJson != null) 'route_json': routeJson,
       if (averageSpeed != null) 'average_speed': averageSpeed,
       if (navigationData != null) 'navigation_data': navigationData,
       if (completed != null) 'completed': completed,
@@ -1035,6 +1069,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
       Value<int>? duration,
       Value<DateTime>? startTime,
       Value<DateTime?>? endTime,
+      Value<String?>? routeJson,
       Value<double?>? averageSpeed,
       Value<String?>? navigationData,
       Value<bool>? completed}) {
@@ -1050,6 +1085,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
       duration: duration ?? this.duration,
       startTime: startTime ?? this.startTime,
       endTime: endTime ?? this.endTime,
+      routeJson: routeJson ?? this.routeJson,
       averageSpeed: averageSpeed ?? this.averageSpeed,
       navigationData: navigationData ?? this.navigationData,
       completed: completed ?? this.completed,
@@ -1092,6 +1128,9 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
     if (endTime.present) {
       map['end_time'] = Variable<DateTime>(endTime.value);
     }
+    if (routeJson.present) {
+      map['route_json'] = Variable<String>(routeJson.value);
+    }
     if (averageSpeed.present) {
       map['average_speed'] = Variable<double>(averageSpeed.value);
     }
@@ -1118,6 +1157,7 @@ class RideHistoryCompanion extends UpdateCompanion<RideData> {
           ..write('duration: $duration, ')
           ..write('startTime: $startTime, ')
           ..write('endTime: $endTime, ')
+          ..write('routeJson: $routeJson, ')
           ..write('averageSpeed: $averageSpeed, ')
           ..write('navigationData: $navigationData, ')
           ..write('completed: $completed')
@@ -1548,6 +1588,12 @@ class $BleDevicesTable extends BleDevices
   late final GeneratedColumn<int> rssi = GeneratedColumn<int>(
       'rssi', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _serviceUuidMeta =
+      const VerificationMeta('serviceUuid');
+  @override
+  late final GeneratedColumn<String> serviceUuid = GeneratedColumn<String>(
+      'service_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _firstDiscoveredMeta =
       const VerificationMeta('firstDiscovered');
   @override
@@ -1571,6 +1617,7 @@ class $BleDevicesTable extends BleDevices
         lastConnected,
         isFavorite,
         rssi,
+        serviceUuid,
         firstDiscovered,
         connectionCount
       ];
@@ -1614,6 +1661,12 @@ class $BleDevicesTable extends BleDevices
       context.handle(
           _rssiMeta, rssi.isAcceptableOrUnknown(data['rssi']!, _rssiMeta));
     }
+    if (data.containsKey('service_uuid')) {
+      context.handle(
+          _serviceUuidMeta,
+          serviceUuid.isAcceptableOrUnknown(
+              data['service_uuid']!, _serviceUuidMeta));
+    }
     if (data.containsKey('first_discovered')) {
       context.handle(
           _firstDiscoveredMeta,
@@ -1645,6 +1698,8 @@ class $BleDevicesTable extends BleDevices
           .read(DriftSqlType.bool, data['${effectivePrefix}is_favorite'])!,
       rssi: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}rssi']),
+      serviceUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}service_uuid']),
       firstDiscovered: attachedDatabase.typeMapping.read(
           DriftSqlType.dateTime, data['${effectivePrefix}first_discovered'])!,
       connectionCount: attachedDatabase.typeMapping
@@ -1664,6 +1719,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
   final DateTime lastConnected;
   final bool isFavorite;
   final int? rssi;
+  final String? serviceUuid;
   final DateTime firstDiscovered;
   final int connectionCount;
   const BleDeviceData(
@@ -1672,6 +1728,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
       required this.lastConnected,
       required this.isFavorite,
       this.rssi,
+      this.serviceUuid,
       required this.firstDiscovered,
       required this.connectionCount});
   @override
@@ -1683,6 +1740,9 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
     map['is_favorite'] = Variable<bool>(isFavorite);
     if (!nullToAbsent || rssi != null) {
       map['rssi'] = Variable<int>(rssi);
+    }
+    if (!nullToAbsent || serviceUuid != null) {
+      map['service_uuid'] = Variable<String>(serviceUuid);
     }
     map['first_discovered'] = Variable<DateTime>(firstDiscovered);
     map['connection_count'] = Variable<int>(connectionCount);
@@ -1696,6 +1756,9 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
       lastConnected: Value(lastConnected),
       isFavorite: Value(isFavorite),
       rssi: rssi == null && nullToAbsent ? const Value.absent() : Value(rssi),
+      serviceUuid: serviceUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serviceUuid),
       firstDiscovered: Value(firstDiscovered),
       connectionCount: Value(connectionCount),
     );
@@ -1710,6 +1773,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
       lastConnected: serializer.fromJson<DateTime>(json['lastConnected']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       rssi: serializer.fromJson<int?>(json['rssi']),
+      serviceUuid: serializer.fromJson<String?>(json['serviceUuid']),
       firstDiscovered: serializer.fromJson<DateTime>(json['firstDiscovered']),
       connectionCount: serializer.fromJson<int>(json['connectionCount']),
     );
@@ -1723,6 +1787,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
       'lastConnected': serializer.toJson<DateTime>(lastConnected),
       'isFavorite': serializer.toJson<bool>(isFavorite),
       'rssi': serializer.toJson<int?>(rssi),
+      'serviceUuid': serializer.toJson<String?>(serviceUuid),
       'firstDiscovered': serializer.toJson<DateTime>(firstDiscovered),
       'connectionCount': serializer.toJson<int>(connectionCount),
     };
@@ -1734,6 +1799,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
           DateTime? lastConnected,
           bool? isFavorite,
           Value<int?> rssi = const Value.absent(),
+          Value<String?> serviceUuid = const Value.absent(),
           DateTime? firstDiscovered,
           int? connectionCount}) =>
       BleDeviceData(
@@ -1742,6 +1808,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
         lastConnected: lastConnected ?? this.lastConnected,
         isFavorite: isFavorite ?? this.isFavorite,
         rssi: rssi.present ? rssi.value : this.rssi,
+        serviceUuid: serviceUuid.present ? serviceUuid.value : this.serviceUuid,
         firstDiscovered: firstDiscovered ?? this.firstDiscovered,
         connectionCount: connectionCount ?? this.connectionCount,
       );
@@ -1755,6 +1822,8 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
       isFavorite:
           data.isFavorite.present ? data.isFavorite.value : this.isFavorite,
       rssi: data.rssi.present ? data.rssi.value : this.rssi,
+      serviceUuid:
+          data.serviceUuid.present ? data.serviceUuid.value : this.serviceUuid,
       firstDiscovered: data.firstDiscovered.present
           ? data.firstDiscovered.value
           : this.firstDiscovered,
@@ -1772,6 +1841,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
           ..write('lastConnected: $lastConnected, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('rssi: $rssi, ')
+          ..write('serviceUuid: $serviceUuid, ')
           ..write('firstDiscovered: $firstDiscovered, ')
           ..write('connectionCount: $connectionCount')
           ..write(')'))
@@ -1780,7 +1850,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
 
   @override
   int get hashCode => Object.hash(deviceId, name, lastConnected, isFavorite,
-      rssi, firstDiscovered, connectionCount);
+      rssi, serviceUuid, firstDiscovered, connectionCount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1790,6 +1860,7 @@ class BleDeviceData extends DataClass implements Insertable<BleDeviceData> {
           other.lastConnected == this.lastConnected &&
           other.isFavorite == this.isFavorite &&
           other.rssi == this.rssi &&
+          other.serviceUuid == this.serviceUuid &&
           other.firstDiscovered == this.firstDiscovered &&
           other.connectionCount == this.connectionCount);
 }
@@ -1800,6 +1871,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
   final Value<DateTime> lastConnected;
   final Value<bool> isFavorite;
   final Value<int?> rssi;
+  final Value<String?> serviceUuid;
   final Value<DateTime> firstDiscovered;
   final Value<int> connectionCount;
   final Value<int> rowid;
@@ -1809,6 +1881,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
     this.lastConnected = const Value.absent(),
     this.isFavorite = const Value.absent(),
     this.rssi = const Value.absent(),
+    this.serviceUuid = const Value.absent(),
     this.firstDiscovered = const Value.absent(),
     this.connectionCount = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1819,6 +1892,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
     required DateTime lastConnected,
     this.isFavorite = const Value.absent(),
     this.rssi = const Value.absent(),
+    this.serviceUuid = const Value.absent(),
     this.firstDiscovered = const Value.absent(),
     this.connectionCount = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1831,6 +1905,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
     Expression<DateTime>? lastConnected,
     Expression<bool>? isFavorite,
     Expression<int>? rssi,
+    Expression<String>? serviceUuid,
     Expression<DateTime>? firstDiscovered,
     Expression<int>? connectionCount,
     Expression<int>? rowid,
@@ -1841,6 +1916,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
       if (lastConnected != null) 'last_connected': lastConnected,
       if (isFavorite != null) 'is_favorite': isFavorite,
       if (rssi != null) 'rssi': rssi,
+      if (serviceUuid != null) 'service_uuid': serviceUuid,
       if (firstDiscovered != null) 'first_discovered': firstDiscovered,
       if (connectionCount != null) 'connection_count': connectionCount,
       if (rowid != null) 'rowid': rowid,
@@ -1853,6 +1929,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
       Value<DateTime>? lastConnected,
       Value<bool>? isFavorite,
       Value<int?>? rssi,
+      Value<String?>? serviceUuid,
       Value<DateTime>? firstDiscovered,
       Value<int>? connectionCount,
       Value<int>? rowid}) {
@@ -1862,6 +1939,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
       lastConnected: lastConnected ?? this.lastConnected,
       isFavorite: isFavorite ?? this.isFavorite,
       rssi: rssi ?? this.rssi,
+      serviceUuid: serviceUuid ?? this.serviceUuid,
       firstDiscovered: firstDiscovered ?? this.firstDiscovered,
       connectionCount: connectionCount ?? this.connectionCount,
       rowid: rowid ?? this.rowid,
@@ -1886,6 +1964,9 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
     if (rssi.present) {
       map['rssi'] = Variable<int>(rssi.value);
     }
+    if (serviceUuid.present) {
+      map['service_uuid'] = Variable<String>(serviceUuid.value);
+    }
     if (firstDiscovered.present) {
       map['first_discovered'] = Variable<DateTime>(firstDiscovered.value);
     }
@@ -1906,6 +1987,7 @@ class BleDevicesCompanion extends UpdateCompanion<BleDeviceData> {
           ..write('lastConnected: $lastConnected, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('rssi: $rssi, ')
+          ..write('serviceUuid: $serviceUuid, ')
           ..write('firstDiscovered: $firstDiscovered, ')
           ..write('connectionCount: $connectionCount, ')
           ..write('rowid: $rowid')
@@ -2148,6 +2230,11 @@ class $CachedRoutesTable extends CachedRoutes
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CachedRoutesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _startLatMeta =
       const VerificationMeta('startLat');
   @override
@@ -2196,6 +2283,12 @@ class $CachedRoutesTable extends CachedRoutes
   late final GeneratedColumn<int> duration = GeneratedColumn<int>(
       'duration', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _instructionsJsonMeta =
+      const VerificationMeta('instructionsJson');
+  @override
+  late final GeneratedColumn<String> instructionsJson = GeneratedColumn<String>(
+      'instructions_json', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -2226,6 +2319,7 @@ class $CachedRoutesTable extends CachedRoutes
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
+        id,
         startLat,
         startLon,
         endLat,
@@ -2234,6 +2328,7 @@ class $CachedRoutesTable extends CachedRoutes
         polyline,
         distance,
         duration,
+        instructionsJson,
         createdAt,
         expiresAt,
         accessCount,
@@ -2249,6 +2344,11 @@ class $CachedRoutesTable extends CachedRoutes
       {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
     if (data.containsKey('start_lat')) {
       context.handle(_startLatMeta,
           startLat.isAcceptableOrUnknown(data['start_lat']!, _startLatMeta));
@@ -2295,6 +2395,12 @@ class $CachedRoutesTable extends CachedRoutes
     } else if (isInserting) {
       context.missing(_durationMeta);
     }
+    if (data.containsKey('instructions_json')) {
+      context.handle(
+          _instructionsJsonMeta,
+          instructionsJson.isAcceptableOrUnknown(
+              data['instructions_json']!, _instructionsJsonMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -2326,6 +2432,8 @@ class $CachedRoutesTable extends CachedRoutes
   CachedRouteData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return CachedRouteData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
       startLat: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}start_lat'])!,
       startLon: attachedDatabase.typeMapping
@@ -2342,6 +2450,8 @@ class $CachedRoutesTable extends CachedRoutes
           .read(DriftSqlType.int, data['${effectivePrefix}distance'])!,
       duration: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}duration'])!,
+      instructionsJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}instructions_json']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       expiresAt: attachedDatabase.typeMapping
@@ -2360,6 +2470,7 @@ class $CachedRoutesTable extends CachedRoutes
 }
 
 class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
+  final String id;
   final double startLat;
   final double startLon;
   final double endLat;
@@ -2368,12 +2479,14 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   final String polyline;
   final int distance;
   final int duration;
+  final String? instructionsJson;
   final DateTime createdAt;
   final DateTime expiresAt;
   final int accessCount;
   final DateTime? lastAccessed;
   const CachedRouteData(
-      {required this.startLat,
+      {required this.id,
+      required this.startLat,
       required this.startLon,
       required this.endLat,
       required this.endLon,
@@ -2381,6 +2494,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       required this.polyline,
       required this.distance,
       required this.duration,
+      this.instructionsJson,
       required this.createdAt,
       required this.expiresAt,
       required this.accessCount,
@@ -2388,6 +2502,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
     map['start_lat'] = Variable<double>(startLat);
     map['start_lon'] = Variable<double>(startLon);
     map['end_lat'] = Variable<double>(endLat);
@@ -2396,6 +2511,9 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
     map['polyline'] = Variable<String>(polyline);
     map['distance'] = Variable<int>(distance);
     map['duration'] = Variable<int>(duration);
+    if (!nullToAbsent || instructionsJson != null) {
+      map['instructions_json'] = Variable<String>(instructionsJson);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['expires_at'] = Variable<DateTime>(expiresAt);
     map['access_count'] = Variable<int>(accessCount);
@@ -2407,6 +2525,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
 
   CachedRoutesCompanion toCompanion(bool nullToAbsent) {
     return CachedRoutesCompanion(
+      id: Value(id),
       startLat: Value(startLat),
       startLon: Value(startLon),
       endLat: Value(endLat),
@@ -2415,6 +2534,9 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       polyline: Value(polyline),
       distance: Value(distance),
       duration: Value(duration),
+      instructionsJson: instructionsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(instructionsJson),
       createdAt: Value(createdAt),
       expiresAt: Value(expiresAt),
       accessCount: Value(accessCount),
@@ -2428,6 +2550,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CachedRouteData(
+      id: serializer.fromJson<String>(json['id']),
       startLat: serializer.fromJson<double>(json['startLat']),
       startLon: serializer.fromJson<double>(json['startLon']),
       endLat: serializer.fromJson<double>(json['endLat']),
@@ -2436,6 +2559,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       polyline: serializer.fromJson<String>(json['polyline']),
       distance: serializer.fromJson<int>(json['distance']),
       duration: serializer.fromJson<int>(json['duration']),
+      instructionsJson: serializer.fromJson<String?>(json['instructionsJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       expiresAt: serializer.fromJson<DateTime>(json['expiresAt']),
       accessCount: serializer.fromJson<int>(json['accessCount']),
@@ -2446,6 +2570,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
       'startLat': serializer.toJson<double>(startLat),
       'startLon': serializer.toJson<double>(startLon),
       'endLat': serializer.toJson<double>(endLat),
@@ -2454,6 +2579,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       'polyline': serializer.toJson<String>(polyline),
       'distance': serializer.toJson<int>(distance),
       'duration': serializer.toJson<int>(duration),
+      'instructionsJson': serializer.toJson<String?>(instructionsJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'expiresAt': serializer.toJson<DateTime>(expiresAt),
       'accessCount': serializer.toJson<int>(accessCount),
@@ -2462,7 +2588,8 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   }
 
   CachedRouteData copyWith(
-          {double? startLat,
+          {String? id,
+          double? startLat,
           double? startLon,
           double? endLat,
           double? endLon,
@@ -2470,11 +2597,13 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
           String? polyline,
           int? distance,
           int? duration,
+          Value<String?> instructionsJson = const Value.absent(),
           DateTime? createdAt,
           DateTime? expiresAt,
           int? accessCount,
           Value<DateTime?> lastAccessed = const Value.absent()}) =>
       CachedRouteData(
+        id: id ?? this.id,
         startLat: startLat ?? this.startLat,
         startLon: startLon ?? this.startLon,
         endLat: endLat ?? this.endLat,
@@ -2483,6 +2612,9 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
         polyline: polyline ?? this.polyline,
         distance: distance ?? this.distance,
         duration: duration ?? this.duration,
+        instructionsJson: instructionsJson.present
+            ? instructionsJson.value
+            : this.instructionsJson,
         createdAt: createdAt ?? this.createdAt,
         expiresAt: expiresAt ?? this.expiresAt,
         accessCount: accessCount ?? this.accessCount,
@@ -2491,6 +2623,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       );
   CachedRouteData copyWithCompanion(CachedRoutesCompanion data) {
     return CachedRouteData(
+      id: data.id.present ? data.id.value : this.id,
       startLat: data.startLat.present ? data.startLat.value : this.startLat,
       startLon: data.startLon.present ? data.startLon.value : this.startLon,
       endLat: data.endLat.present ? data.endLat.value : this.endLat,
@@ -2499,6 +2632,9 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       polyline: data.polyline.present ? data.polyline.value : this.polyline,
       distance: data.distance.present ? data.distance.value : this.distance,
       duration: data.duration.present ? data.duration.value : this.duration,
+      instructionsJson: data.instructionsJson.present
+          ? data.instructionsJson.value
+          : this.instructionsJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
       accessCount:
@@ -2512,6 +2648,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   @override
   String toString() {
     return (StringBuffer('CachedRouteData(')
+          ..write('id: $id, ')
           ..write('startLat: $startLat, ')
           ..write('startLon: $startLon, ')
           ..write('endLat: $endLat, ')
@@ -2520,6 +2657,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
           ..write('polyline: $polyline, ')
           ..write('distance: $distance, ')
           ..write('duration: $duration, ')
+          ..write('instructionsJson: $instructionsJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('accessCount: $accessCount, ')
@@ -2530,6 +2668,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
 
   @override
   int get hashCode => Object.hash(
+      id,
       startLat,
       startLon,
       endLat,
@@ -2538,6 +2677,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
       polyline,
       distance,
       duration,
+      instructionsJson,
       createdAt,
       expiresAt,
       accessCount,
@@ -2546,6 +2686,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is CachedRouteData &&
+          other.id == this.id &&
           other.startLat == this.startLat &&
           other.startLon == this.startLon &&
           other.endLat == this.endLat &&
@@ -2554,6 +2695,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
           other.polyline == this.polyline &&
           other.distance == this.distance &&
           other.duration == this.duration &&
+          other.instructionsJson == this.instructionsJson &&
           other.createdAt == this.createdAt &&
           other.expiresAt == this.expiresAt &&
           other.accessCount == this.accessCount &&
@@ -2561,6 +2703,7 @@ class CachedRouteData extends DataClass implements Insertable<CachedRouteData> {
 }
 
 class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
+  final Value<String> id;
   final Value<double> startLat;
   final Value<double> startLon;
   final Value<double> endLat;
@@ -2569,12 +2712,14 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
   final Value<String> polyline;
   final Value<int> distance;
   final Value<int> duration;
+  final Value<String?> instructionsJson;
   final Value<DateTime> createdAt;
   final Value<DateTime> expiresAt;
   final Value<int> accessCount;
   final Value<DateTime?> lastAccessed;
   final Value<int> rowid;
   const CachedRoutesCompanion({
+    this.id = const Value.absent(),
     this.startLat = const Value.absent(),
     this.startLon = const Value.absent(),
     this.endLat = const Value.absent(),
@@ -2583,6 +2728,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     this.polyline = const Value.absent(),
     this.distance = const Value.absent(),
     this.duration = const Value.absent(),
+    this.instructionsJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.expiresAt = const Value.absent(),
     this.accessCount = const Value.absent(),
@@ -2590,6 +2736,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     this.rowid = const Value.absent(),
   });
   CachedRoutesCompanion.insert({
+    required String id,
     required double startLat,
     required double startLon,
     required double endLat,
@@ -2598,12 +2745,14 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     required String polyline,
     required int distance,
     required int duration,
+    this.instructionsJson = const Value.absent(),
     this.createdAt = const Value.absent(),
     required DateTime expiresAt,
     this.accessCount = const Value.absent(),
     this.lastAccessed = const Value.absent(),
     this.rowid = const Value.absent(),
-  })  : startLat = Value(startLat),
+  })  : id = Value(id),
+        startLat = Value(startLat),
         startLon = Value(startLon),
         endLat = Value(endLat),
         endLon = Value(endLon),
@@ -2612,6 +2761,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
         duration = Value(duration),
         expiresAt = Value(expiresAt);
   static Insertable<CachedRouteData> custom({
+    Expression<String>? id,
     Expression<double>? startLat,
     Expression<double>? startLon,
     Expression<double>? endLat,
@@ -2620,6 +2770,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     Expression<String>? polyline,
     Expression<int>? distance,
     Expression<int>? duration,
+    Expression<String>? instructionsJson,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? expiresAt,
     Expression<int>? accessCount,
@@ -2627,6 +2778,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (id != null) 'id': id,
       if (startLat != null) 'start_lat': startLat,
       if (startLon != null) 'start_lon': startLon,
       if (endLat != null) 'end_lat': endLat,
@@ -2635,6 +2787,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
       if (polyline != null) 'polyline': polyline,
       if (distance != null) 'distance': distance,
       if (duration != null) 'duration': duration,
+      if (instructionsJson != null) 'instructions_json': instructionsJson,
       if (createdAt != null) 'created_at': createdAt,
       if (expiresAt != null) 'expires_at': expiresAt,
       if (accessCount != null) 'access_count': accessCount,
@@ -2644,7 +2797,8 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
   }
 
   CachedRoutesCompanion copyWith(
-      {Value<double>? startLat,
+      {Value<String>? id,
+      Value<double>? startLat,
       Value<double>? startLon,
       Value<double>? endLat,
       Value<double>? endLon,
@@ -2652,12 +2806,14 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
       Value<String>? polyline,
       Value<int>? distance,
       Value<int>? duration,
+      Value<String?>? instructionsJson,
       Value<DateTime>? createdAt,
       Value<DateTime>? expiresAt,
       Value<int>? accessCount,
       Value<DateTime?>? lastAccessed,
       Value<int>? rowid}) {
     return CachedRoutesCompanion(
+      id: id ?? this.id,
       startLat: startLat ?? this.startLat,
       startLon: startLon ?? this.startLon,
       endLat: endLat ?? this.endLat,
@@ -2666,6 +2822,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
       polyline: polyline ?? this.polyline,
       distance: distance ?? this.distance,
       duration: duration ?? this.duration,
+      instructionsJson: instructionsJson ?? this.instructionsJson,
       createdAt: createdAt ?? this.createdAt,
       expiresAt: expiresAt ?? this.expiresAt,
       accessCount: accessCount ?? this.accessCount,
@@ -2677,6 +2834,9 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
     if (startLat.present) {
       map['start_lat'] = Variable<double>(startLat.value);
     }
@@ -2701,6 +2861,9 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
     if (duration.present) {
       map['duration'] = Variable<int>(duration.value);
     }
+    if (instructionsJson.present) {
+      map['instructions_json'] = Variable<String>(instructionsJson.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2722,6 +2885,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
   @override
   String toString() {
     return (StringBuffer('CachedRoutesCompanion(')
+          ..write('id: $id, ')
           ..write('startLat: $startLat, ')
           ..write('startLon: $startLon, ')
           ..write('endLat: $endLat, ')
@@ -2730,6 +2894,7 @@ class CachedRoutesCompanion extends UpdateCompanion<CachedRouteData> {
           ..write('polyline: $polyline, ')
           ..write('distance: $distance, ')
           ..write('duration: $duration, ')
+          ..write('instructionsJson: $instructionsJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('expiresAt: $expiresAt, ')
           ..write('accessCount: $accessCount, ')
@@ -3001,6 +3166,7 @@ typedef $$RideHistoryTableCreateCompanionBuilder = RideHistoryCompanion
   required int duration,
   required DateTime startTime,
   Value<DateTime?> endTime,
+  Value<String?> routeJson,
   Value<double?> averageSpeed,
   Value<String?> navigationData,
   Value<bool> completed,
@@ -3018,6 +3184,7 @@ typedef $$RideHistoryTableUpdateCompanionBuilder = RideHistoryCompanion
   Value<int> duration,
   Value<DateTime> startTime,
   Value<DateTime?> endTime,
+  Value<String?> routeJson,
   Value<double?> averageSpeed,
   Value<String?> navigationData,
   Value<bool> completed,
@@ -3064,6 +3231,9 @@ class $$RideHistoryTableFilterComposer
 
   ColumnFilters<DateTime> get endTime => $composableBuilder(
       column: $table.endTime, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get routeJson => $composableBuilder(
+      column: $table.routeJson, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<double> get averageSpeed => $composableBuilder(
       column: $table.averageSpeed, builder: (column) => ColumnFilters(column));
@@ -3117,6 +3287,9 @@ class $$RideHistoryTableOrderingComposer
 
   ColumnOrderings<DateTime> get endTime => $composableBuilder(
       column: $table.endTime, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get routeJson => $composableBuilder(
+      column: $table.routeJson, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<double> get averageSpeed => $composableBuilder(
       column: $table.averageSpeed,
@@ -3172,6 +3345,9 @@ class $$RideHistoryTableAnnotationComposer
   GeneratedColumn<DateTime> get endTime =>
       $composableBuilder(column: $table.endTime, builder: (column) => column);
 
+  GeneratedColumn<String> get routeJson =>
+      $composableBuilder(column: $table.routeJson, builder: (column) => column);
+
   GeneratedColumn<double> get averageSpeed => $composableBuilder(
       column: $table.averageSpeed, builder: (column) => column);
 
@@ -3216,6 +3392,7 @@ class $$RideHistoryTableTableManager extends RootTableManager<
             Value<int> duration = const Value.absent(),
             Value<DateTime> startTime = const Value.absent(),
             Value<DateTime?> endTime = const Value.absent(),
+            Value<String?> routeJson = const Value.absent(),
             Value<double?> averageSpeed = const Value.absent(),
             Value<String?> navigationData = const Value.absent(),
             Value<bool> completed = const Value.absent(),
@@ -3232,6 +3409,7 @@ class $$RideHistoryTableTableManager extends RootTableManager<
             duration: duration,
             startTime: startTime,
             endTime: endTime,
+            routeJson: routeJson,
             averageSpeed: averageSpeed,
             navigationData: navigationData,
             completed: completed,
@@ -3248,6 +3426,7 @@ class $$RideHistoryTableTableManager extends RootTableManager<
             required int duration,
             required DateTime startTime,
             Value<DateTime?> endTime = const Value.absent(),
+            Value<String?> routeJson = const Value.absent(),
             Value<double?> averageSpeed = const Value.absent(),
             Value<String?> navigationData = const Value.absent(),
             Value<bool> completed = const Value.absent(),
@@ -3264,6 +3443,7 @@ class $$RideHistoryTableTableManager extends RootTableManager<
             duration: duration,
             startTime: startTime,
             endTime: endTime,
+            routeJson: routeJson,
             averageSpeed: averageSpeed,
             navigationData: navigationData,
             completed: completed,
@@ -3491,6 +3671,7 @@ typedef $$BleDevicesTableCreateCompanionBuilder = BleDevicesCompanion Function({
   required DateTime lastConnected,
   Value<bool> isFavorite,
   Value<int?> rssi,
+  Value<String?> serviceUuid,
   Value<DateTime> firstDiscovered,
   Value<int> connectionCount,
   Value<int> rowid,
@@ -3501,6 +3682,7 @@ typedef $$BleDevicesTableUpdateCompanionBuilder = BleDevicesCompanion Function({
   Value<DateTime> lastConnected,
   Value<bool> isFavorite,
   Value<int?> rssi,
+  Value<String?> serviceUuid,
   Value<DateTime> firstDiscovered,
   Value<int> connectionCount,
   Value<int> rowid,
@@ -3529,6 +3711,9 @@ class $$BleDevicesTableFilterComposer
 
   ColumnFilters<int> get rssi => $composableBuilder(
       column: $table.rssi, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get serviceUuid => $composableBuilder(
+      column: $table.serviceUuid, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get firstDiscovered => $composableBuilder(
       column: $table.firstDiscovered,
@@ -3564,6 +3749,9 @@ class $$BleDevicesTableOrderingComposer
   ColumnOrderings<int> get rssi => $composableBuilder(
       column: $table.rssi, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get serviceUuid => $composableBuilder(
+      column: $table.serviceUuid, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get firstDiscovered => $composableBuilder(
       column: $table.firstDiscovered,
       builder: (column) => ColumnOrderings(column));
@@ -3596,6 +3784,9 @@ class $$BleDevicesTableAnnotationComposer
 
   GeneratedColumn<int> get rssi =>
       $composableBuilder(column: $table.rssi, builder: (column) => column);
+
+  GeneratedColumn<String> get serviceUuid => $composableBuilder(
+      column: $table.serviceUuid, builder: (column) => column);
 
   GeneratedColumn<DateTime> get firstDiscovered => $composableBuilder(
       column: $table.firstDiscovered, builder: (column) => column);
@@ -3635,6 +3826,7 @@ class $$BleDevicesTableTableManager extends RootTableManager<
             Value<DateTime> lastConnected = const Value.absent(),
             Value<bool> isFavorite = const Value.absent(),
             Value<int?> rssi = const Value.absent(),
+            Value<String?> serviceUuid = const Value.absent(),
             Value<DateTime> firstDiscovered = const Value.absent(),
             Value<int> connectionCount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -3645,6 +3837,7 @@ class $$BleDevicesTableTableManager extends RootTableManager<
             lastConnected: lastConnected,
             isFavorite: isFavorite,
             rssi: rssi,
+            serviceUuid: serviceUuid,
             firstDiscovered: firstDiscovered,
             connectionCount: connectionCount,
             rowid: rowid,
@@ -3655,6 +3848,7 @@ class $$BleDevicesTableTableManager extends RootTableManager<
             required DateTime lastConnected,
             Value<bool> isFavorite = const Value.absent(),
             Value<int?> rssi = const Value.absent(),
+            Value<String?> serviceUuid = const Value.absent(),
             Value<DateTime> firstDiscovered = const Value.absent(),
             Value<int> connectionCount = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -3665,6 +3859,7 @@ class $$BleDevicesTableTableManager extends RootTableManager<
             lastConnected: lastConnected,
             isFavorite: isFavorite,
             rssi: rssi,
+            serviceUuid: serviceUuid,
             firstDiscovered: firstDiscovered,
             connectionCount: connectionCount,
             rowid: rowid,
@@ -3828,6 +4023,7 @@ typedef $$SettingsTableProcessedTableManager = ProcessedTableManager<
     PrefetchHooks Function()>;
 typedef $$CachedRoutesTableCreateCompanionBuilder = CachedRoutesCompanion
     Function({
+  required String id,
   required double startLat,
   required double startLon,
   required double endLat,
@@ -3836,6 +4032,7 @@ typedef $$CachedRoutesTableCreateCompanionBuilder = CachedRoutesCompanion
   required String polyline,
   required int distance,
   required int duration,
+  Value<String?> instructionsJson,
   Value<DateTime> createdAt,
   required DateTime expiresAt,
   Value<int> accessCount,
@@ -3844,6 +4041,7 @@ typedef $$CachedRoutesTableCreateCompanionBuilder = CachedRoutesCompanion
 });
 typedef $$CachedRoutesTableUpdateCompanionBuilder = CachedRoutesCompanion
     Function({
+  Value<String> id,
   Value<double> startLat,
   Value<double> startLon,
   Value<double> endLat,
@@ -3852,6 +4050,7 @@ typedef $$CachedRoutesTableUpdateCompanionBuilder = CachedRoutesCompanion
   Value<String> polyline,
   Value<int> distance,
   Value<int> duration,
+  Value<String?> instructionsJson,
   Value<DateTime> createdAt,
   Value<DateTime> expiresAt,
   Value<int> accessCount,
@@ -3868,6 +4067,9 @@ class $$CachedRoutesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
   ColumnFilters<double> get startLat => $composableBuilder(
       column: $table.startLat, builder: (column) => ColumnFilters(column));
 
@@ -3892,6 +4094,10 @@ class $$CachedRoutesTableFilterComposer
   ColumnFilters<int> get duration => $composableBuilder(
       column: $table.duration, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get instructionsJson => $composableBuilder(
+      column: $table.instructionsJson,
+      builder: (column) => ColumnFilters(column));
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
 
@@ -3914,6 +4120,9 @@ class $$CachedRoutesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<double> get startLat => $composableBuilder(
       column: $table.startLat, builder: (column) => ColumnOrderings(column));
 
@@ -3938,6 +4147,10 @@ class $$CachedRoutesTableOrderingComposer
   ColumnOrderings<int> get duration => $composableBuilder(
       column: $table.duration, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get instructionsJson => $composableBuilder(
+      column: $table.instructionsJson,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -3961,6 +4174,9 @@ class $$CachedRoutesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
   GeneratedColumn<double> get startLat =>
       $composableBuilder(column: $table.startLat, builder: (column) => column);
 
@@ -3984,6 +4200,9 @@ class $$CachedRoutesTableAnnotationComposer
 
   GeneratedColumn<int> get duration =>
       $composableBuilder(column: $table.duration, builder: (column) => column);
+
+  GeneratedColumn<String> get instructionsJson => $composableBuilder(
+      column: $table.instructionsJson, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4024,6 +4243,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
           createComputedFieldComposer: () =>
               $$CachedRoutesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
             Value<double> startLat = const Value.absent(),
             Value<double> startLon = const Value.absent(),
             Value<double> endLat = const Value.absent(),
@@ -4032,6 +4252,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             Value<String> polyline = const Value.absent(),
             Value<int> distance = const Value.absent(),
             Value<int> duration = const Value.absent(),
+            Value<String?> instructionsJson = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> expiresAt = const Value.absent(),
             Value<int> accessCount = const Value.absent(),
@@ -4039,6 +4260,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedRoutesCompanion(
+            id: id,
             startLat: startLat,
             startLon: startLon,
             endLat: endLat,
@@ -4047,6 +4269,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             polyline: polyline,
             distance: distance,
             duration: duration,
+            instructionsJson: instructionsJson,
             createdAt: createdAt,
             expiresAt: expiresAt,
             accessCount: accessCount,
@@ -4054,6 +4277,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           createCompanionCallback: ({
+            required String id,
             required double startLat,
             required double startLon,
             required double endLat,
@@ -4062,6 +4286,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             required String polyline,
             required int distance,
             required int duration,
+            Value<String?> instructionsJson = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             required DateTime expiresAt,
             Value<int> accessCount = const Value.absent(),
@@ -4069,6 +4294,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             Value<int> rowid = const Value.absent(),
           }) =>
               CachedRoutesCompanion.insert(
+            id: id,
             startLat: startLat,
             startLon: startLon,
             endLat: endLat,
@@ -4077,6 +4303,7 @@ class $$CachedRoutesTableTableManager extends RootTableManager<
             polyline: polyline,
             distance: distance,
             duration: duration,
+            instructionsJson: instructionsJson,
             createdAt: createdAt,
             expiresAt: expiresAt,
             accessCount: accessCount,

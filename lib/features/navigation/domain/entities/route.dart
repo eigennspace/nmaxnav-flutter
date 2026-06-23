@@ -1,5 +1,7 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' as lat;
 
 part 'route.freezed.dart';
 part 'route.g.dart';
@@ -83,16 +85,16 @@ class Route with _$Route {
 
   /// Get remaining time if this is an active route
   Duration get remainingTime {
-    if (createdAt == null) return duration;
+    if (createdAt == null) return duration.duration;
     final elapsed = DateTime.now().difference(createdAt!);
-    return duration - elapsed;
+    return duration.duration - elapsed;
   }
 
   /// Get progress percentage (0-100)
   double get progress {
-    if (createdAt == null || duration == Duration.zero) return 0.0;
+    if (createdAt == null || duration.duration == Duration.zero) return 0.0;
     final elapsed = DateTime.now().difference(createdAt!);
-    final progress = elapsed.inMilliseconds / duration.inMilliseconds;
+    final progress = elapsed.inMilliseconds / duration.duration.inMilliseconds;
     return (progress * 100).clamp(0.0, 100.0);
   }
 }

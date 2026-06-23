@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:latlong2/latlong.dart';
 
 part 'search_result.freezed.dart';
 part 'search_result.g.dart';
@@ -92,18 +93,30 @@ class SearchOptions {
 
   /// Convert to query parameters for API
   Map<String, dynamic> toQueryParams() {
-    return {
+    final params = <String, dynamic>{
       'q': query,
-      if (near != null) {
-        'lon': near!.longitude,
-        'lat': near!.latitude,
-      },
       'limit': limit,
-      if (category != null) 'cat': category,
-      if (country != null) 'countrycode': country,
       'lang': language,
-      if (includeGeometry) 'geometry': '1',
     };
+
+    if (near != null) {
+      params['lon'] = near!.longitude;
+      params['lat'] = near!.latitude;
+    }
+
+    if (category != null) {
+      params['cat'] = category;
+    }
+
+    if (country != null) {
+      params['countrycode'] = country;
+    }
+
+    if (includeGeometry) {
+      params['geometry'] = '1';
+    }
+
+    return params;
   }
 
   /// Create copy with modified parameters

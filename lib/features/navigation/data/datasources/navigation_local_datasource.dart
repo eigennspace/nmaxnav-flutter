@@ -1,8 +1,11 @@
+import 'dart:convert';
+import 'package:drift/drift.dart';
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/database/app_database.dart';
 import 'package:nmaxnav_flutter/core/error/exceptions.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
 import 'package:nmaxnav_flutter/features/navigation/domain/entities/route.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' as lat;
 
 /// Local data source for navigation caching using Drift database.
 class NavigationLocalDataSource {
@@ -75,8 +78,8 @@ class NavigationLocalDataSource {
 
       return Route(
         id: cached.id,
-        startPoint: LatLng(cached.startLat, cached.startLon),
-        endPoint: LatLng(cached.endLat, cached.endLon),
+        startPoint: lat.LatLng(cached.startLat, cached.startLon),
+        endPoint: lat.LatLng(cached.endLat, cached.endLon),
         polyline: cached.polyline,
         distance: Distance.meters(value: cached.distance),
         duration: RouteDuration.seconds(value: cached.duration),
@@ -127,8 +130,8 @@ class NavigationLocalDataSource {
       for (final cached in cachedRoutes) {
         final route = Route(
           id: cached.id,
-          startPoint: LatLng(cached.startLat, cached.startLon),
-          endPoint: LatLng(cached.endLat, cached.endLon),
+          startPoint: lat.LatLng(cached.startLat, cached.startLon),
+          endPoint: lat.LatLng(cached.endLat, cached.endLon),
           polyline: cached.polyline,
           distance: Distance.meters(value: cached.distance),
           duration: RouteDuration.seconds(value: cached.duration),
@@ -213,7 +216,7 @@ class NavigationLocalDataSource {
           action: data['action'] as String,
           distance: (data['distance'] as num).toDouble(),
           duration: RouteDuration.seconds(value: data['duration'] as int),
-          position: LatLng(
+          position: lat.LatLng(
             positionData['latitude'] as double,
             positionData['longitude'] as double,
           ),

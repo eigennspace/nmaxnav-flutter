@@ -1,4 +1,6 @@
+import 'dart:math';
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/error/exceptions.dart';
 import 'package:nmaxnav_flutter/core/network/dio_client.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
@@ -128,16 +130,18 @@ class SearchRemoteDataSource {
     int limit = 5,
   }) async {
     try {
+      final queryParams = <String, dynamic>{
+        'q': query,
+        'limit': limit,
+      };
+      if (near != null) {
+        queryParams['lon'] = near.longitude;
+        queryParams['lat'] = near.latitude;
+      }
+
       final response = await _dioClient.dio.get(
         '$_photonApiUrl/api',
-        queryParameters: {
-          'q': query,
-          if (near != null) {
-            'lon': near.longitude,
-            'lat': near.latitude,
-          },
-          'limit': limit,
-        },
+        queryParameters: queryParams,
       );
 
       if (response.statusCode == 200) {

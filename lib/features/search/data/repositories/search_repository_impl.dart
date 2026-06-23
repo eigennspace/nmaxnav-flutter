@@ -1,3 +1,4 @@
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/error/failures.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
 import 'package:nmaxnav_flutter/core/utils/result.dart';
@@ -54,7 +55,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Search failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -89,7 +90,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Nearby search failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -124,7 +125,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Suggestions failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -136,7 +137,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Get recent searches failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -148,7 +149,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Save search failed: $error');
-      return Failure(CacheFailure('Failed to save search'));
+      return Result.failure(CacheFailure('Failed to save search'));
     }
   }
 
@@ -160,7 +161,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Clear search history failed: $error');
-      return Failure(CacheFailure('Failed to clear search history'));
+      return Result.failure(CacheFailure('Failed to clear search history'));
     }
   }
 
@@ -172,7 +173,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Remove search failed: $error');
-      return Failure(CacheFailure('Failed to remove search'));
+      return Result.failure(CacheFailure('Failed to remove search'));
     }
   }
 
@@ -184,7 +185,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Get popular locations failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -199,7 +200,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Reverse geocode failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -215,11 +216,11 @@ class SearchRepositoryImpl implements SearchRepository {
       }
 
       // If not in cache, return failure (would need additional API call)
-      return const SearchFailure('Location details not available offline');
+      return Result.failure(const SearchFailure('Location details not available offline'));
 
     } catch (error) {
       _logger.e('Get location details failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -269,7 +270,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Search along route failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 
@@ -295,7 +296,7 @@ class SearchRepositoryImpl implements SearchRepository {
 
     } catch (error) {
       _logger.e('Get search stats failed: $error');
-      return Failure(exceptionToFailure(error));
+      return Result.failure(exceptionToFailure(error));
     }
   }
 

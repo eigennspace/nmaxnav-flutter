@@ -34,7 +34,7 @@ class RideHistory extends Table {
   IntColumn get duration => integer()();
   DateTimeColumn get startTime => dateTime()();
   DateTimeColumn get endTime => dateTime().nullable()();
-  TextColumn get routeJson => text().nullable();
+  TextColumn get routeJson => text().nullable()();
   RealColumn get averageSpeed => real().nullable()();
   TextColumn get navigationData => text().nullable()();
   BoolColumn get completed => boolean().withDefault(const Constant(false))();
@@ -58,7 +58,7 @@ class BleDevices extends Table {
   DateTimeColumn get lastConnected => dateTime()();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
   IntColumn get rssi => integer().nullable()();
-  TextColumn get serviceUuid => text().nullable();
+  TextColumn get serviceUuid => text().nullable()();
   DateTimeColumn get firstDiscovered => dateTime().withDefault(currentDateAndTime)();
   IntColumn get connectionCount => integer().withDefault(const Constant(0))();
 
@@ -78,7 +78,7 @@ class Settings extends Table {
 
 @DataClassName('CachedRouteData')
 class CachedRoutes extends Table {
-  TextColumn get id => text();
+  TextColumn get id => text()();
   RealColumn get startLat => real()();
   RealColumn get startLon => real()();
   RealColumn get endLat => real()();
@@ -87,7 +87,7 @@ class CachedRoutes extends Table {
   TextColumn get polyline => text()();
   IntColumn get distance => integer()();
   IntColumn get duration => integer()();
-  TextColumn get instructionsJson => text().nullable();
+  TextColumn get instructionsJson => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get expiresAt => dateTime()();
   IntColumn get accessCount => integer().withDefault(const Constant(0))();
@@ -125,22 +125,22 @@ class AppDatabase extends _$AppDatabase {
   }
 
   // Favorite location queries
-  Future<List<FavoriteData>> getAllFavorites() => select(Favorites).get();
+  Future<List<FavoriteData>> getAllFavorites() => select(favorites).get();
   Future<FavoriteData?> getFavoriteById(int id) =>
-      (select(Favorites)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+      (select(favorites)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
   Future<List<FavoriteData>> getFavoritesByType(String type) =>
-      (select(Favorites)..where((tbl) => tbl.type.equals(type))).get();
+      (select(favorites)..where((tbl) => tbl.type.equals(type))).get();
 
   Future<int> insertFavorite(FavoritesCompanion favorite) =>
-      into(Favorites).insert(favorite);
+      into(favorites).insert(favorite);
   Future<bool> updateFavorite(FavoriteData favorite) =>
-      update(Favorites).replace(favorite);
+      update(favorites).replace(favorite);
   Future<int> deleteFavorite(int id) =>
-      (delete(Favorites)..where((tbl) => tbl.id.equals(id))).go();
+      (delete(favorites)..where((tbl) => tbl.id.equals(id))).go();
 
   // Ride history queries
   Future<List<RideData>> getAllRides({int? limit}) {
-    final query = select(RideHistory)..orderBy([(tbl) => OrderingTerm.desc(tbl.startTime)]);
+    final query = select(rideHistory)..orderBy([(tbl) => OrderingTerm.desc(tbl.startTime)]);
     if (limit != null) {
       query.limit(limit);
     }
@@ -148,69 +148,69 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<RideData?> getRideById(int id) =>
-      (select(RideHistory)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+      (select(rideHistory)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
 
   Future<List<RideData>> getCompletedRides({int? limit}) =>
-      (select(RideHistory)
+      (select(rideHistory)
         ..where((tbl) => tbl.completed.equals(true))
         ..orderBy([(tbl) => OrderingTerm.desc(tbl.startTime)])
         ..limit(limit ?? 100)).get();
 
   Future<int> insertRide(RideHistoryCompanion ride) =>
-      into(RideHistory).insert(ride);
+      into(rideHistory).insert(ride);
   Future<bool> updateRide(RideData ride) =>
-      update(RideHistory).replace(ride);
+      update(rideHistory).replace(ride);
   Future<int> deleteRide(int id) =>
-      (delete(RideHistory)..where((tbl) => tbl.id.equals(id))).go();
+      (delete(rideHistory)..where((tbl) => tbl.id.equals(id))).go();
   Future<int> deleteOldRides(DateTime cutoffDate) =>
-      (delete(RideHistory)..where((tbl) => tbl.startTime.isSmallerThanValue(cutoffDate))).go();
+      (delete(rideHistory)..where((tbl) => tbl.startTime.isSmallerThanValue(cutoffDate))).go();
 
   // Search history queries
   Future<List<SearchHistoryData>> getRecentSearches({int limit = 10}) =>
-      (select(SearchHistory)
+      (select(searchHistory)
         ..orderBy([(tbl) => OrderingTerm.desc(tbl.timestamp)])
         ..limit(limit)).get();
 
   Future<List<SearchHistoryData>> searchHistoryByQuery(String query) =>
-      (select(SearchHistory)..where((tbl) => tbl.query.contains(query))).get();
+      (select(searchHistory)..where((tbl) => tbl.query.contains(query))).get();
 
   Future<int> insertSearchHistory(SearchHistoryCompanion search) =>
-      into(SearchHistory).insert(search);
+      into(searchHistory).insert(search);
   Future<int> deleteSearchHistory(int id) =>
-      (delete(SearchHistory)..where((tbl) => tbl.id.equals(id))).go();
+      (delete(searchHistory)..where((tbl) => tbl.id.equals(id))).go();
   Future<int> clearOldSearches(DateTime cutoffDate) =>
-      (delete(SearchHistory)..where((tbl) => tbl.timestamp.isSmallerThanValue(cutoffDate))).go();
-  Future<int> clearAllSearches() => delete(SearchHistory).go();
+      (delete(searchHistory)..where((tbl) => tbl.timestamp.isSmallerThanValue(cutoffDate))).go();
+  Future<int> clearAllSearches() => delete(searchHistory).go();
 
   // BLE device queries
-  Future<List<BleDeviceData>> getAllDevices() => select(BleDevices).get();
+  Future<List<BleDeviceData>> getAllDevices() => select(bleDevices).get();
   Future<BleDeviceData?> getDevice(String deviceId) =>
-      (select(BleDevices)..where((tbl) => tbl.deviceId.equals(deviceId))).getSingleOrNull();
+      (select(bleDevices)..where((tbl) => tbl.deviceId.equals(deviceId))).getSingleOrNull();
   Future<List<BleDeviceData>> getFavoriteDevices() =>
-      (select(BleDevices)..where((tbl) => tbl.isFavorite.equals(true))).get();
+      (select(bleDevices)..where((tbl) => tbl.isFavorite.equals(true))).get();
   Future<BleDeviceData?> getLastConnectedDevice() =>
-      (select(BleDevices)..orderBy([(tbl) => OrderingTerm.desc(tbl.lastConnected)])).getSingleOrNull();
+      (select(bleDevices)..orderBy([(tbl) => OrderingTerm.desc(tbl.lastConnected)])).getSingleOrNull();
 
   Future<int> insertDevice(BleDevicesCompanion device) =>
-      into(BleDevices).insert(device);
+      into(bleDevices).insert(device);
   Future<bool> updateDevice(BleDeviceData device) =>
-      update(BleDevices).replace(device);
+      update(bleDevices).replace(device);
   Future<int> deleteDevice(String deviceId) =>
-      (delete(BleDevices)..where((tbl) => tbl.deviceId.equals(deviceId))).go();
+      (delete(bleDevices)..where((tbl) => tbl.deviceId.equals(deviceId))).go();
   Future<int> updateLastConnected(String deviceId, DateTime lastConnected) =>
-      (update(BleDevices)..where((tbl) => tbl.deviceId.equals(deviceId)))
+      (update(bleDevices)..where((tbl) => tbl.deviceId.equals(deviceId)))
           .write(BleDevicesCompanion(lastConnected: Value(lastConnected)));
   Future<int> incrementConnectionCount(String deviceId) async {
     final device = await getDevice(deviceId);
     if (device == null) return 0;
-    return (update(BleDevices)..where((tbl) => tbl.deviceId.equals(deviceId)))
+    return (update(bleDevices)..where((tbl) => tbl.deviceId.equals(deviceId)))
         .write(BleDevicesCompanion(connectionCount: Value(device.connectionCount + 1)));
   }
 
   // Settings queries
-  Future<List<SettingsData>> getAllSettings() => select(Settings).get();
+  Future<List<SettingsData>> getAllSettings() => select(settings).get();
   Future<SettingsData?> getSetting(String key) =>
-      (select(Settings)..where((tbl) => tbl.key.equals(key))).getSingleOrNull();
+      (select(settings)..where((tbl) => tbl.key.equals(key))).getSingleOrNull();
 
   Future<String?> getSettingValue(String key) async {
     final setting = await getSetting(key);
@@ -218,36 +218,36 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int> insertSetting(SettingsCompanion setting) =>
-      into(Settings).insert(setting);
+      into(settings).insert(setting);
   Future<int> updateSetting(String key, String value) =>
-      (update(Settings)..where((tbl) => tbl.key.equals(key)))
+      (update(settings)..where((tbl) => tbl.key.equals(key)))
           .write(SettingsCompanion(value: Value(value), updatedAt: Value(DateTime.now())));
   Future<int> deleteSetting(String key) =>
-      (delete(Settings)..where((tbl) => tbl.key.equals(key))).go();
+      (delete(settings)..where((tbl) => tbl.key.equals(key))).go();
 
   // Cached route queries
   Future<CachedRouteData?> getCachedRoute(String id) =>
-      (select(CachedRoutes)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+      (select(cachedRoutes)..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
 
   Future<List<CachedRouteData>> getExpiredRoutes() =>
-      (select(CachedRoutes)..where((tbl) => tbl.expiresAt.isSmallerThanValue(DateTime.now()))).get();
+      (select(cachedRoutes)..where((tbl) => tbl.expiresAt.isSmallerThanValue(DateTime.now()))).get();
 
   Future<int> insertCachedRoute(CachedRoutesCompanion route) =>
-      into(CachedRoutes).insert(route);
+      into(cachedRoutes).insert(route);
   Future<bool> updateCachedRoute(CachedRouteData route) =>
-      update(CachedRoutes).replace(route);
+      update(cachedRoutes).replace(route);
   Future<int> deleteCachedRoute(String id) =>
-      (delete(CachedRoutes)..where((tbl) => tbl.id.equals(id))).go();
+      (delete(cachedRoutes)..where((tbl) => tbl.id.equals(id))).go();
   Future<int> clearExpiredRoutes() async {
     final expiredRoutes = await getExpiredRoutes();
     if (expiredRoutes.isEmpty) return 0;
-    return (delete(CachedRoutes)..where((tbl) => tbl.id.isIn(expiredRoutes.map((r) => r.id)))).go();
+    return (delete(cachedRoutes)..where((tbl) => tbl.id.isIn(expiredRoutes.map((r) => r.id)))).go();
   }
   Future<int> incrementRouteAccessCount(String id) async {
-    final currentCount = await (select(CachedRoutes)..where((tbl) => tbl.id.equals(id)))
+    final currentCount = await (select(cachedRoutes)..where((tbl) => tbl.id.equals(id)))
         .getSingleOrNull();
     if (currentCount == null) return 0;
-    return (update(CachedRoutes)..where((tbl) => tbl.id.equals(id)))
+    return (update(cachedRoutes)..where((tbl) => tbl.id.equals(id)))
         .write(CachedRoutesCompanion(
           accessCount: Value(currentCount.accessCount + 1),
           lastAccessed: Value(DateTime.now()),
@@ -283,11 +283,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> clearAllTables() async {
     int totalDeleted = 0;
-    totalDeleted += await delete(Favorites).go();
-    totalDeleted += await delete(RideHistory).go();
-    totalDeleted += await delete(SearchHistory).go();
-    totalDeleted += await delete(BleDevices).go();
-    totalDeleted += await delete(CachedRoutes).go();
+    totalDeleted += await delete(favorites).go();
+    totalDeleted += await delete(rideHistory).go();
+    totalDeleted += await delete(searchHistory).go();
+    totalDeleted += await delete(bleDevices).go();
+    totalDeleted += await delete(cachedRoutes).go();
     return totalDeleted;
   }
 
@@ -296,7 +296,7 @@ class AppDatabase extends _$AppDatabase {
     final rideCount = await getAllRides().then((list) => list.length);
     final searchCount = await getRecentSearches(limit: 1000).then((list) => list.length);
     final deviceCount = await getAllDevices().then((list) => list.length);
-    final routeCount = await select(CachedRoutes).get().then((list) => list.length);
+    final routeCount = await select(cachedRoutes).get().then((list) => list.length);
 
     return DatabaseStats(
       favorites: favoriteCount,

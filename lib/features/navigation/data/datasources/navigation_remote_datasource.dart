@@ -1,9 +1,11 @@
+import 'dart:math';
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:nmaxnav_flutter/core/error/exceptions.dart';
 import 'package:nmaxnav_flutter/core/network/dio_client.dart';
 import 'package:nmaxnav_flutter/core/utils/logger.dart';
 import 'package:nmaxnav_flutter/features/navigation/domain/entities/route.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' as lat;
 
 /// Remote data source for navigation using OSRM API.
 class NavigationRemoteDataSource {
@@ -21,19 +23,34 @@ class NavigationRemoteDataSource {
 
   /// Calculate route using OSRM API
   Future<Route> calculateRoute({
-    required LatLng start,
-    required LatLng end,
+    required lat.LatLng start,
+    required lat.LatLng end,
     required RouteOptions options,
     CancelToken? cancelToken,
   }) async {
     try {
       _logger.d('Requesting route from OSRM: $start -> $end');
 
+      // Validate coordinates
+      if (!_isValidCoordinate(start) || !_isValidCoordinate(end)) {
+        throw ValidationException('Invalid coordinates provided');
+      }
+
+      // Check if route distance is reasonable (max 5000km for OSRM public server)
+      final distance = _calculateDistance(start, end);
+      if (distance > 5000) {
+        throw ValidationException('Route distance too long. Maximum supported distance is 5000km.');
+      }
+
+      // OSRM API format: /route/v1/{profile}/{start_lon},{start_lat};{end_lon},{end_lat}
+      final url = '$_baseUrl/route/v1/${options.profileString}'
+          '/${start.longitude},${start.latitude};${end.longitude},${end.latitude}';
+
+      _logger.d('OSRM URL: $url');
+
       final response = await _dioClient.dio.get(
-        '$_baseUrl/route/v1/${options.profileString}',
+        url,
         queryParameters: {
-          'start': '${start.longitude},${start.latitude}',
-          'end': '${end.longitude},${end.latitude}',
           'overview': options.overview,
           'geometries': 'polyline',
           'steps': options.includeSteps ? true : false,
@@ -53,6 +70,14 @@ class NavigationRemoteDataSource {
       _logger.e('OSRM API error: ${e.message}');
       if (e.type == DioExceptionType.cancel) {
         rethrow;
+      }
+      if (e.type == DioExceptionType.badResponse) {
+        if (e.response?.statusCode == 400) {
+          throw ServerException('Route cannot be calculated. The destination may be unreachable by car, or the route crosses areas where road data is unavailable. Try a different destination or ensure both locations are accessible by road.');
+        }
+        if (e.response?.statusCode == 404) {
+          throw ServerException('Route not found. Please check your destination and try again.');
+        }
       }
       throw ServerException('Route request failed: ${e.message}');
     } catch (error) {
@@ -87,7 +112,7 @@ class NavigationRemoteDataSource {
         instructions.add(NavigationInstruction(
           action: action,
           distance: distance,
-          duration: RouteDuration(seconds: (distance * 3600 / 50).round()), // Assume 50 km/h
+          duration: RouteDuration.seconds(value: (distance * 3600 / 50).round()), // Assume 50 km/h
           position: current,
           stepIndex: i,
         ));
@@ -110,8 +135,12 @@ class NavigationRemoteDataSource {
 
     final route = routes.first;
     final geometry = route['geometry'] as String;
-    final duration = (route['duration'] as double).toInt();
-    final distance = (route['distance'] as double).toInt();
+
+    // Handle both int and double types from OSRM response
+    final durationValue = route['duration'];
+    final distanceValue = route['distance'];
+    final duration = durationValue is int ? durationValue : (durationValue as double).toInt();
+    final distance = distanceValue is int ? distanceValue : (distanceValue as double).toInt();
 
     // Parse instructions if available
     final instructions = <NavigationInstruction>[];
@@ -141,7 +170,7 @@ class NavigationRemoteDataSource {
       distance: Distance.meters(value: distance),
       duration: RouteDuration.seconds(value: duration),
       instructions: instructions,
-      profile: options.profile,
+      profile: options.profile.name,
       createdAt: DateTime.now(),
       expiresAt: DateTime.now().add(const Duration(hours: 24)),
     );
@@ -159,25 +188,32 @@ class NavigationRemoteDataSource {
     }
 
     final location = maneuver['location'] as List?;
-    final lat = location?[1] as double? ?? 0.0;
-    final lon = location?[0] as double? ?? 0.0;
+    final latitude = location?[1] as double? ?? 0.0;
+    final longitude = location?[0] as double? ?? 0.0;
+
+    // Handle both int and double types from OSRM response
+    final distanceValue = step['distance'];
+    final durationValue = step['duration'];
+
+    final distanceInKm = (distanceValue is int ? distanceValue.toDouble() : (distanceValue as double? ?? 0.0)) / 1000;
+    final durationInSeconds = (durationValue is int ? durationValue : (durationValue as double? ?? 0.0).toInt());
 
     return NavigationInstruction(
       action: action,
-      distance: (step['distance'] as double?) ?? 0.0 / 1000,
-      duration: RouteDuration.seconds(value: (step['duration'] as double?) ?? 0.0 .toInt()),
-      position: LatLng(lat, lon),
+      distance: distanceInKm,
+      duration: RouteDuration.seconds(value: durationInSeconds),
+      position: lat.LatLng(latitude, longitude),
       streetName: step['name'] as String? ?? '',
       stepIndex: step['intersections']?.length ?? 0,
     );
   }
 
   /// Decode polyline string to list of LatLng points
-  List<LatLng> _decodePolyline(String encoded) {
-    final points = <LatLng>[];
+  List<lat.LatLng> _decodePolyline(String encoded) {
+    final points = <lat.LatLng>[];
     int index = 0;
-    int lat = 0;
-    int lng = 0;
+    int latVal = 0;
+    int lngVal = 0;
 
     while (index < encoded.length) {
       int b, shift = 0, result = 0;
@@ -187,7 +223,7 @@ class NavigationRemoteDataSource {
         shift += 5;
       } while (b >= 0x20);
       int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-      lat += dlat;
+      latVal += dlat;
 
       shift = 0;
       result = 0;
@@ -197,16 +233,16 @@ class NavigationRemoteDataSource {
         shift += 5;
       } while (b >= 0x20);
       int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-      lng += dlng;
+      lngVal += dlng;
 
-      points.add(LatLng((lat / 1E5).toDouble(), (lng / 1E5).toDouble()));
+      points.add(lat.LatLng((latVal / 1E5).toDouble(), (lngVal / 1E5).toDouble()));
     }
 
     return points;
   }
 
   /// Calculate bearing between two points
-  double _calculateBearing(LatLng start, LatLng end) {
+  double _calculateBearing(lat.LatLng start, lat.LatLng end) {
     final lat1 = start.latitude * pi / 180;
     final lat2 = end.latitude * pi / 180;
     final deltaLon = (end.longitude - start.longitude) * pi / 180;
@@ -219,9 +255,15 @@ class NavigationRemoteDataSource {
   }
 
   /// Calculate distance between two points in kilometers
-  double _calculateDistance(LatLng start, LatLng end) {
-    const Distance distance = Distance();
-    return distance.as(LengthUnit.Kilometer, start, end);
+  double _calculateDistance(lat.LatLng start, lat.LatLng end) {
+    const lat.Distance distance = lat.Distance();
+    return distance.as(lat.LengthUnit.Kilometer, start, end);
+  }
+
+  /// Validate coordinate is within valid range
+  bool _isValidCoordinate(lat.LatLng coord) {
+    return coord.latitude >= -90 && coord.latitude <= 90 &&
+           coord.longitude >= -180 && coord.longitude <= 180;
   }
 
   /// Get instruction text from bearing
