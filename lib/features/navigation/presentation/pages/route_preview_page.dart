@@ -143,19 +143,86 @@ class _RoutePreviewPageState extends ConsumerState<RoutePreviewPage> {
           ],
         ),
 
-        // Loading overlay
+        // Loading skeleton
         if (state.isLoading)
           Container(
-            color: AppColors.surface.withOpacity(0.7),
-            child: const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircularProgressIndicator(color: AppColors.primary),
-                  SizedBox(height: AppSpacing.md),
-                  Text('Calculating route...', style: TextStyle(color: AppColors.onSurface)),
-                ],
-              ),
+            color: AppColors.surface,
+            child: Column(
+              children: [
+                // Map skeleton area
+                Expanded(
+                  child: Container(
+                    color: AppColors.surfaceContainerLow,
+                    child: _buildRouteLoadingSkeleton(tileCount: 4),
+                  ),
+                ),
+                // Bottom panel skeleton
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.containerPadding),
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      children: [
+                        // Destination row skeleton
+                        Row(
+                          children: [
+                            Container(
+                              width: 48, height: 48,
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    height: 16, width: 150,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Container(
+                                    height: 12, width: 100,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        // Stats skeleton
+                        Row(
+                          children: [
+                            _buildSkeletonStat(80),
+                            const SizedBox(width: AppSpacing.xl),
+                            _buildSkeletonStat(60),
+                            const Spacer(),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        // Button skeleton
+                        Container(
+                          height: AppSpacing.touchTargetMin,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -561,4 +628,43 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
       ),
     );
   }
+}
+
+// ----- Skeleton helpers -----
+
+Widget _buildRouteLoadingSkeleton({int tileCount = 4}) {
+  return Column(
+    children: List.generate(tileCount, (_) => Expanded(
+      child: Container(
+        margin: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Center(
+          child: Container(
+            width: 40, height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surfaceContainerHigh.withOpacity(0.5),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+            ),
+          ),
+        ),
+      ),
+    )),
+  );
+}
+
+Widget _buildSkeletonStat(double width) {
+  return Container(
+    height: 14,
+    width: width,
+    decoration: BoxDecoration(
+      color: AppColors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(4),
+    ),
+  );
 }
