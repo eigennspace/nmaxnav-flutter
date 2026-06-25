@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -388,8 +390,24 @@ class _NavigationActivePage extends ConsumerStatefulWidget {
 class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
   late final MapController _mapController;
   LatLng? _currentLocation;
+  LatLng? _previousLocation;
+  double _heading = 0.0;
   double _currentZoom = 16.0;
   bool _hasFittedBounds = false;
+
+  double _bearingBetween(LatLng from, LatLng to) {
+    // Returns bearing in degrees from north
+    final double lat1 = from.latitude * math.pi / 180;
+    final double lat2 = to.latitude * math.pi / 180;
+    final double dLon = (to.longitude - from.longitude) * math.pi / 180;
+
+    final double y = math.sin(dLon) * math.cos(lat2);
+    final double x = math.cos(lat1) * math.sin(lat2) -
+        math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+    double brng = math.atan2(y, x);
+    brng = brng * 180 / math.pi;
+    return (brng + 360) % 360;
+  }
 
   @override
   void initState() {
@@ -416,6 +434,14 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
     ).listen((pos) {
       if (!mounted) return;
       final loc = LatLng(pos.latitude, pos.longitude);
+
+      // Calculate heading from bearing if we have previous location
+      if (_previousLocation != null) {
+        final bearing = _bearingBetween(_previousLocation!, loc);
+        setState(() => _heading = bearing);
+      }
+
+      _previousLocation = loc;
       setState(() => _currentLocation = loc);
       _mapController.move(loc, _currentZoom);
       ref.read(routeProvider.notifier).updatePosition(loc);
@@ -516,7 +542,7 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
                         child: const Icon(Icons.location_on, color: Colors.white, size: 22),
                       ),
                     ),
-                  // Current position marker
+                  // Current position marker (rotated by heading)
                   Marker(
                     width: 40, height: 40,
                     point: _currentLocation ?? (widget.destination != null
@@ -528,7 +554,10 @@ class _NavigationActivePageState extends ConsumerState<_NavigationActivePage> {
                         color: AppColors.primary.withOpacity(0.3),
                         border: Border.all(color: AppColors.primary, width: 3),
                       ),
-                      child: const Icon(Icons.navigation, color: Colors.white, size: 22),
+                      child: Transform.rotate(
+                        angle: _heading * math.pi / 180.0,
+                        child: const Icon(Icons.navigation, color: Colors.white, size: 22),
+                      ),
                     ),
                   ),
                 ]),
